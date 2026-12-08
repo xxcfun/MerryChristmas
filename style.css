@@ -1,0 +1,132 @@
+:root {
+  color-scheme: dark;
+  --night: #040914;
+  --ice: #dff4ff;
+  --muted: #a4bbd5;
+  --line: #85baff32;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--night); color: var(--ice); }
+p, h1 { margin: 0; }
+.scene {
+  position: relative;
+  isolation: isolate;
+  height: 100vh;
+  height: 100svh;
+  min-height: 380px;
+  overflow: hidden;
+  --inset: clamp(16px, 2.8vw, 46px);
+  background:
+    radial-gradient(ellipse at 57% 74%, #193d6570, transparent 53%),
+    radial-gradient(ellipse at 74% 16%, #15365a50, transparent 44%),
+    radial-gradient(ellipse at 22% 59%, #111e3d, transparent 53%), #040914;
+}
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 3px, #02061126 4px 5px);
+  opacity: .38;
+}
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.frame {
+  position: absolute;
+  z-index: 2;
+  inset: var(--inset);
+  border: 1px solid var(--line);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ice), var(--ice)) top left / 17px 1px,
+    linear-gradient(var(--ice), var(--ice)) top left / 1px 17px,
+    linear-gradient(var(--ice), var(--ice)) bottom right / 17px 1px,
+    linear-gradient(var(--ice), var(--ice)) bottom right / 1px 17px;
+  background-repeat: no-repeat;
+}
+.masthead, .greeting, .source { position: absolute; z-index: 3; }
+.masthead {
+  top: calc(var(--inset) + 20px);
+  left: calc(var(--inset) + 19px);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 11px var(--mono);
+  letter-spacing: .15em;
+}
+.masthead p span { color: #7eabc8; }
+.brand-star { color: #c8efff; font-size: 21px; text-shadow: 0 0 13px #5caaff; }
+.source {
+  top: 19%;
+  bottom: 19%;
+  left: calc(var(--inset) + 19px);
+  width: min(30vw, 460px);
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  font: clamp(10px, .88vw, 13px)/1.75 var(--mono);
+}
+.source-tab {
+  align-self: flex-start;
+  color: var(--muted);
+  border-bottom: 1px solid #79beff65;
+  margin-bottom: 7px;
+  padding: 0 13px 7px 0;
+  letter-spacing: .07em;
+}
+.source-tab i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 2px 1px;
+  border-radius: 50%;
+  background: #8ee3ff;
+  box-shadow: 0 0 10px #8ee3ff;
+}
+.source-window {
+  overflow: hidden;
+  color: #8499c0;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 79%, transparent), linear-gradient(90deg, #000 54%, transparent 100%);
+  mask-image: linear-gradient(transparent, #000 14%, #000 79%, transparent), linear-gradient(90deg, #000 54%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.source-track { animation: code-scroll var(--scroll-duration, 58s) linear infinite; }
+.code-block { margin: 0; font: inherit; }
+.code-row { display: block; min-height: 1.75em; }
+.code-number { display: inline-block; width: 3.2em; color: #617da9; }
+.keyword { color: #bba5ed; }
+.literal { color: #e8c88c; }
+.comment { color: #85a4c5; }
+@keyframes code-scroll { to { transform: translateY(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .source-track { animation-play-state: paused; }
+}
+.greeting {
+  right: calc(var(--inset) + 23px);
+  bottom: calc(var(--inset) + 22px);
+  text-align: right;
+  pointer-events: none;
+}
+h1 {
+  font: italic 400 clamp(42px, 6.4vw, 110px)/.85 'Baskerville', 'Palatino Linotype', Georgia, serif;
+  letter-spacing: -.055em;
+  text-shadow: 0 0 38px #529fff83, 0 3px 21px #01040f;
+}
+.greeting p { margin-top: 17px; color: #d3e5f6; font: 12px var(--mono); }
+.greeting p span { margin-left: 6px; color: #eecb8a; }
+noscript { position: absolute; inset: 50% auto auto 10%; }
+
+@media (max-width: 680px) {
+  .masthead, .source { left: calc(var(--inset) + 11px); }
+  .masthead { top: calc(var(--inset) + 12px); font-size: 10px; }
+  .source { top: 14%; bottom: 28%; width: 38%; opacity: .72; }
+  .greeting { right: calc(var(--inset) + 12px); bottom: calc(var(--inset) + 18px); }
+  h1 { font-size: clamp(36px, 10vw, 60px); }
+  .greeting p { margin-top: 10px; }
+}
+@media (max-height: 510px) and (min-width: 681px) {
+  h1 { font-size: clamp(36px, 6vw, 62px); }
+}
