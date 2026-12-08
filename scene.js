@@ -20,7 +20,8 @@ let sinRotation = 0;
 let elapsed = 0;
 let previousFrame;
 let frameId;
-let nextFirework = .9;
+const introDuration = 2.45;
+let nextFirework = introDuration + .15;
 let volley = 0;
 const fireworks = [];
 
@@ -320,10 +321,10 @@ function drawRibbon(front) {
   }
 }
 
-function drawCrown() {
+function drawCrown(visibility) {
   const y = treeTop - Math.min(12, treeHeight * .025);
   const radius = clamp(treeWidth * .105, 28, 74);
-  const pulse = .90 + .10 * Math.sin(elapsed * 3.7);
+  const pulse = visibility * (.90 + .10 * Math.sin(elapsed * 3.7));
   haze(center, y, radius * 5.1, radius * .37, '82, 153, 255', .67 * pulse);
   haze(center, y, radius * 1.63, radius * 1.63, '106, 178, 255', .52 * pulse);
   ctx.save();
@@ -345,7 +346,7 @@ function drawCrown() {
     ctx.fill();
   }
   ctx.restore();
-  stamp(glow, center, y, radius * .70, 1);
+  stamp(glow, center, y, radius * .70, visibility);
   ctx.fillStyle = '#fff';
   ctx.beginPath();
   ctx.arc(center, y, radius * .083, 0, TAU);
@@ -440,6 +441,44 @@ function drawFirework(firework) {
   ctx.restore();
 }
 
+function drawIntroEnergy(progress, rise, scanY) {
+  const spread = treeWidth * (.055 + .63 * (1 - rise));
+  const intensity = Math.sin(progress * Math.PI);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  if (intensity > 0) {
+    haze(center, scanY, spread * 1.3, Math.max(8, treeHeight * .045),
+      '104, 191, 255', .62 * intensity);
+    for (let strand = 0; strand < 2; strand++) {
+      for (let index = 0; index < 64; index++) {
+        const trail = index / 64;
+        const angle = progress * TAU * 3.5 - trail * TAU * 1.2 + strand * Math.PI;
+        const radius = spread * (1 + trail * .26);
+        const x = center + Math.cos(angle) * radius;
+        const y = scanY + Math.sin(angle) * radius * .19 + trail * treeHeight * .13 * (1 - rise);
+        stamp(strand ? violetGlow : mintGlow, x, y, 4 + 8 * (1 - trail),
+          intensity * (1 - trail) ** 1.3);
+      }
+    }
+  }
+
+  const burst = clamp((progress - .79) / .21, 0, 1);
+  if (burst > 0) {
+    const starY = treeTop - Math.min(12, treeHeight * .025);
+    const expansion = Math.sqrt(burst);
+    for (let index = 0; index < 48; index++) {
+      const angle = index * 2.39996;
+      const distance = treeWidth * expansion * (.08 + .26 * ((index % 11) / 10));
+      stamp(index % 2 ? mintGlow : violetGlow,
+        center + Math.cos(angle) * distance,
+        starY + Math.sin(angle) * distance * .66 + burst ** 2 * treeHeight * .055,
+        4 + index % 5, (1 - burst) * expansion * 2);
+    }
+  }
+  ctx.restore();
+}
+
 function draw() {
   ctx.globalAlpha = 1;
   ctx.clearRect(0, 0, width, height);
@@ -447,12 +486,26 @@ function draw() {
   drawSnow();
   for (const firework of fireworks) drawFirework(firework);
   drawGround();
+
+  const progress = motion.matches ? 1 : clamp(elapsed / introDuration, 0, 1);
+  const rise = clamp((progress - .10) / .72, 0, 1);
+  const reveal = rise * rise * (3 - 2 * rise);
+  const scanY = treeTop + treeHeight * (1.19 - 1.27 * reveal);
+  ctx.save();
+  if (progress < 1) {
+    ctx.beginPath();
+    ctx.rect(0, scanY, width, height - scanY);
+    ctx.clip();
+  }
   drawRibbon(false);
   drawDecorations(false);
   drawNeedles();
   drawDecorations(true);
   drawRibbon(true);
-  drawCrown();
+  ctx.restore();
+  if (progress < 1) drawIntroEnergy(progress, reveal, scanY);
+  const crownVisibility = clamp((progress - .79) / .21, 0, 1);
+  if (crownVisibility > 0) drawCrown(crownVisibility);
 }
 
 function animate(now) {
@@ -486,7 +539,8 @@ function animate(now) {
 function updateMotion() {
   cancelAnimationFrame(frameId);
   previousFrame = undefined;
-  if (!motion.matches) frameId = requestAnimationFrame(animate);
+  if (motion.matches) draw();
+  else frameId = requestAnimationFrame(animate);
 }
 
 function populateSource() {
