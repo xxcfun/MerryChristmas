@@ -353,9 +353,9 @@ function drawCrown(visibility) {
   ctx.fill();
 }
 
-function launchFirework(x, y, color, delay = 0) {
-  const scale = clamp(Math.min(width, height) / 695, .65, 1.22);
-  const count = width < 680 ? 56 : 96;
+function launchFirework(x, y, color, size, delay = 0) {
+  const scale = clamp(Math.min(width, height) / 695, .65, 1.22) * size;
+  const count = Math.round((width < 680 ? 56 : 96) * clamp(size, .65, 1.20));
   const sparks = Array.from({ length: count }, (_, index) => {
     const angle = index * TAU / count + random(-.065, .065);
     const inner = index % 3 === 0;
@@ -518,14 +518,20 @@ function animate(now) {
 
   if (elapsed >= nextFirework) {
     const narrow = width <= 680;
-    const right = volley % 2 === 0;
-    const x = right ? random(.76, .87) : random(.23, narrow ? .30 : .35);
-    launchFirework(x, random(.22, .39), burstColors[volley % burstColors.length]);
-    if (volley % 3 === 0) {
-      launchFirework(narrow ? .23 : .29, random(.29, .43), burstColors[0], .30);
+    const left = random(narrow ? .18 : .20, narrow ? .26 : .32);
+    const right = random(.74, narrow ? .83 : .87);
+    const color = volley % burstColors.length;
+    const largeOnRight = volley % 2 === 0;
+    launchFirework(largeOnRight ? right : left, random(.23, .36),
+      burstColors[color], random(1.05, 1.32));
+    launchFirework(largeOnRight ? left : right, random(.32, .47),
+      burstColors[(color + 1) % burstColors.length], random(.48, .70), random(.22, .44));
+    if (volley % 2 === 0) {
+      launchFirework(right, random(.43, .56),
+        burstColors[(color + 2) % burstColors.length], random(.72, .92), .64);
     }
     volley++;
-    nextFirework = elapsed + random(2.7, 4.0);
+    nextFirework = elapsed + random(1.55, 2.10);
   }
 
   for (let index = fireworks.length - 1; index >= 0; index--) {
