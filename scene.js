@@ -321,81 +321,47 @@ function drawRibbon(front) {
   }
 }
 
-function drawCrown(visibility) {
+// Sample one arm, then rotate it six times to form the ice crystal.
+const snowflakeArm = [
+  [0, .10, 0, 1, 14],
+  [0, .34, .30, .63, 7],
+  [0, .34, -.30, .63, 7],
+  [0, .64, .19, .85, 5],
+  [0, .64, -.19, .85, 5],
+  [0, .23, .20, .115, 5],
+].flatMap(([x0, y0, x1, y1, count]) =>
+  Array.from({ length: count }, (_, index) => {
+    const along = index / count;
+    const x = x0 + (x1 - x0) * along;
+    const y = y0 + (y1 - y0) * along;
+    return { angle: Math.atan2(x, y), distance: Math.hypot(x, y) };
+  }));
+
+function drawCrown() {
   const y = treeTop - Math.min(12, treeHeight * .025);
-  const radius = clamp(treeWidth * .066, 18, 43);
-  const phase = elapsed * .62;
-  const pulse = visibility * (.91 + .09 * Math.sin(phase * 2));
-  const hue = 215 + 42 * Math.sin(phase);
-  const bloom = motion.matches ? 1 : clamp((elapsed - introDuration * .79) / .85, 0, 1);
-
-  haze(center, y, radius * 2.65, radius * 1.85, '92, 150, 255', .34 * pulse);
-  stamp(Math.sin(phase) > 0 ? violetGlow : mintGlow, center, y, radius * 1.8, pulse * .78);
-
-  ctx.save();
-  ctx.translate(center, y);
-  ctx.rotate(Math.sin(phase) * .09);
-  ctx.scale(radius, radius);
-  ctx.globalAlpha = pulse;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  const crystal = ctx.createLinearGradient(-.8, -.85, .8, .85);
-  crystal.addColorStop(0, '#f4fcff');
-  crystal.addColorStop(.47, '#b6eaff');
-  crystal.addColorStop(1, `hsl(${hue} 85% 76%)`);
-  ctx.strokeStyle = crystal;
-  ctx.lineWidth = .058;
+  const radius = clamp(treeWidth * .066, 19, 42);
+  const opening = motion.matches ? 1 : clamp(elapsed / (introDuration * .82), 0, 1);
+  const phase = elapsed * 1.65;
+  const tilt = Math.sin(elapsed * .7) * .12;
+  haze(center, y, radius * 2.2, radius * 1.65, '83, 157, 255', .23 + opening * .14);
+  stamp(glow, center, y, radius * .42, .62 + .22 * Math.sin(phase) ** 2);
 
   for (let arm = 0; arm < 6; arm++) {
-    const opening = clamp((bloom - arm * .055) / .68, 0, 1);
-    const reach = 1 - (1 - opening) ** 3;
-    ctx.save();
-    ctx.scale(.65 + .35 * reach, reach);
-    ctx.globalAlpha = pulse * reach;
-    ctx.beginPath();
-    ctx.moveTo(0, -.18);
-    ctx.lineTo(0, -1);
-    ctx.moveTo(-.23, -.70);
-    ctx.lineTo(0, -.49);
-    ctx.lineTo(.23, -.70);
-    ctx.moveTo(-.16, -.88);
-    ctx.lineTo(0, -.73);
-    ctx.lineTo(.16, -.88);
-    ctx.stroke();
-    ctx.restore();
-    ctx.rotate(TAU / 6);
-  }
-
-  ctx.beginPath();
-  for (let corner = 0; corner < 6; corner++) {
-    const angle = corner * TAU / 6 - Math.PI / 2;
-    ctx.lineTo(Math.cos(angle) * .23, Math.sin(angle) * .23);
-  }
-  ctx.closePath();
-  ctx.fillStyle = '#79bce466';
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  const scatter = clamp((bloom - .43) / .57, 0, 1);
-  if (scatter > 0 && scatter < 1) {
-    for (let index = 0; index < 18; index++) {
-      const angle = index * TAU / 18;
-      const distance = radius * (.75 + Math.sqrt(scatter) * (1 + index % 3 * .25));
-      stamp(index % 3 === 0 ? mintGlow : glow,
-        center + Math.cos(angle) * distance, y + Math.sin(angle) * distance,
-        radius * .21, pulse * (1 - scatter) * .75);
+    for (const crystal of snowflakeArm) {
+      const arrive = clamp((opening - .29 * crystal.distance) / .71, 0, 1);
+      const drift = (1 - arrive) ** 2;
+      const angle = arm * TAU / 6 + crystal.angle + tilt
+        + drift * (2.2 + phase + crystal.distance * 1.7);
+      const reach = crystal.distance * radius * (1 + drift * 1.10);
+      const shimmer = .5 + .5 * Math.cos(phase * 2 - crystal.distance * 9);
+      const sprite = arm % 3 === 0 ? mintGlow : arm % 3 === 1 ? glow : violetGlow;
+      stamp(sprite, center + Math.sin(angle) * reach, y - Math.cos(angle) * reach,
+        radius * (.073 + shimmer * .055), .30 + .46 * arrive + .20 * shimmer);
     }
-  }
-
-  for (let index = 0; index < 9; index++) {
-    const angle = index * TAU / 9 + phase;
-    stamp(index % 3 === 0 ? violetGlow : glow,
-      center + Math.cos(angle) * radius * 1.34,
-      y + Math.sin(angle) * radius * .39,
-      radius * (.10 + .07 * (1 + Math.sin(angle))),
-      pulse * (.30 + .48 * (1 + Math.sin(angle)) / 2));
+    const angle = arm * TAU / 6 - phase * .28;
+    const orbit = radius * (1.30 + (1 - opening) * .60);
+    stamp(glow, center + Math.cos(angle) * orbit, y + Math.sin(angle) * orbit * .56,
+      radius * .18, .32 + .28 * Math.sin(angle + phase) ** 2);
   }
 }
 
@@ -550,8 +516,7 @@ function draw() {
   drawRibbon(true);
   ctx.restore();
   if (progress < 1) drawIntroEnergy(progress, reveal, scanY);
-  const crownVisibility = clamp((progress - .79) / .21, 0, 1);
-  if (crownVisibility > 0) drawCrown(crownVisibility);
+  drawCrown();
 }
 
 function animate(now) {
