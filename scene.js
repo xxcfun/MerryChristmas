@@ -323,34 +323,42 @@ function drawRibbon(front) {
 
 function drawCrown(visibility) {
   const y = treeTop - Math.min(12, treeHeight * .025);
-  const radius = clamp(treeWidth * .105, 28, 74);
-  const pulse = visibility * (.90 + .10 * Math.sin(elapsed * 3.7));
-  haze(center, y, radius * 5.1, radius * .37, '82, 153, 255', .67 * pulse);
-  haze(center, y, radius * 1.63, radius * 1.63, '106, 178, 255', .52 * pulse);
+  const radius = clamp(treeWidth * .066, 18, 43);
+  const phase = elapsed * .62;
+  const pulse = visibility * (.91 + .09 * Math.sin(phase * 2));
+  const hue = 215 + 42 * Math.sin(phase);
+
+  haze(center, y, radius * 2.65, radius * 1.85, '92, 150, 255', .34 * pulse);
+  stamp(Math.sin(phase) > 0 ? violetGlow : mintGlow, center, y, radius * 1.8, pulse * .78);
+
   ctx.save();
   ctx.translate(center, y);
-  ctx.rotate(elapsed * .18);
-  for (let ray = 0; ray < 12; ray++) {
-    ctx.rotate(TAU / 12);
-    const length = radius * (ray % 3 === 0 ? 1 : .47 + .18 * Math.sin(ray * 7));
-    const gradient = ctx.createLinearGradient(0, 0, length, 0);
-    gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(.29, '#a9dfff');
-    gradient.addColorStop(1, '#8abaff00');
-    ctx.fillStyle = gradient;
-    ctx.globalAlpha = pulse;
+  ctx.rotate(Math.sin(phase) * .13);
+  ctx.globalAlpha = pulse;
+  const facets = [
+    [0, -1], [.15, -.23], [.73, 0], [.15, .23],
+    [0, 1], [-.15, .23], [-.73, 0], [-.15, -.23],
+  ];
+  for (const [index, [x, py]] of facets.entries()) {
+    const [nextX, nextY] = facets[(index + 1) % facets.length];
+    ctx.fillStyle = `hsl(${hue + (index % 2 ? 16 : -12)} 94% ${index % 2 ? 71 : 94}%)`;
     ctx.beginPath();
-    ctx.moveTo(0, -2.4);
-    ctx.lineTo(length, 0);
-    ctx.lineTo(0, 2.4);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(x * radius, py * radius);
+    ctx.lineTo(nextX * radius, nextY * radius);
+    ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
-  stamp(glow, center, y, radius * .70, visibility);
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(center, y, radius * .083, 0, TAU);
-  ctx.fill();
+
+  for (let index = 0; index < 9; index++) {
+    const angle = index * TAU / 9 + phase;
+    stamp(index % 3 === 0 ? violetGlow : glow,
+      center + Math.cos(angle) * radius * 1.34,
+      y + Math.sin(angle) * radius * .39,
+      radius * (.10 + .07 * (1 + Math.sin(angle))),
+      pulse * (.30 + .48 * (1 + Math.sin(angle)) / 2));
+  }
 }
 
 function launchFirework(x, y, color, size, delay = 0) {
