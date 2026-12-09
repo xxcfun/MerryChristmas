@@ -327,29 +327,67 @@ function drawCrown(visibility) {
   const phase = elapsed * .62;
   const pulse = visibility * (.91 + .09 * Math.sin(phase * 2));
   const hue = 215 + 42 * Math.sin(phase);
+  const bloom = motion.matches ? 1 : clamp((elapsed - introDuration * .79) / .85, 0, 1);
 
   haze(center, y, radius * 2.65, radius * 1.85, '92, 150, 255', .34 * pulse);
   stamp(Math.sin(phase) > 0 ? violetGlow : mintGlow, center, y, radius * 1.8, pulse * .78);
 
   ctx.save();
   ctx.translate(center, y);
-  ctx.rotate(Math.sin(phase) * .13);
+  ctx.rotate(Math.sin(phase) * .09);
+  ctx.scale(radius, radius);
   ctx.globalAlpha = pulse;
-  const facets = [
-    [0, -1], [.15, -.23], [.73, 0], [.15, .23],
-    [0, 1], [-.15, .23], [-.73, 0], [-.15, -.23],
-  ];
-  for (const [index, [x, py]] of facets.entries()) {
-    const [nextX, nextY] = facets[(index + 1) % facets.length];
-    ctx.fillStyle = `hsl(${hue + (index % 2 ? 16 : -12)} 94% ${index % 2 ? 71 : 94}%)`;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const crystal = ctx.createLinearGradient(-.8, -.85, .8, .85);
+  crystal.addColorStop(0, '#f4fcff');
+  crystal.addColorStop(.47, '#b6eaff');
+  crystal.addColorStop(1, `hsl(${hue} 85% 76%)`);
+  ctx.strokeStyle = crystal;
+  ctx.lineWidth = .058;
+
+  for (let arm = 0; arm < 6; arm++) {
+    const opening = clamp((bloom - arm * .055) / .68, 0, 1);
+    const reach = 1 - (1 - opening) ** 3;
+    ctx.save();
+    ctx.scale(.65 + .35 * reach, reach);
+    ctx.globalAlpha = pulse * reach;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(x * radius, py * radius);
-    ctx.lineTo(nextX * radius, nextY * radius);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(0, -.18);
+    ctx.lineTo(0, -1);
+    ctx.moveTo(-.23, -.70);
+    ctx.lineTo(0, -.49);
+    ctx.lineTo(.23, -.70);
+    ctx.moveTo(-.16, -.88);
+    ctx.lineTo(0, -.73);
+    ctx.lineTo(.16, -.88);
+    ctx.stroke();
+    ctx.restore();
+    ctx.rotate(TAU / 6);
   }
+
+  ctx.beginPath();
+  for (let corner = 0; corner < 6; corner++) {
+    const angle = corner * TAU / 6 - Math.PI / 2;
+    ctx.lineTo(Math.cos(angle) * .23, Math.sin(angle) * .23);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#79bce466';
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
+
+  const scatter = clamp((bloom - .43) / .57, 0, 1);
+  if (scatter > 0 && scatter < 1) {
+    for (let index = 0; index < 18; index++) {
+      const angle = index * TAU / 18;
+      const distance = radius * (.75 + Math.sqrt(scatter) * (1 + index % 3 * .25));
+      stamp(index % 3 === 0 ? mintGlow : glow,
+        center + Math.cos(angle) * distance, y + Math.sin(angle) * distance,
+        radius * .21, pulse * (1 - scatter) * .75);
+    }
+  }
 
   for (let index = 0; index < 9; index++) {
     const angle = index * TAU / 9 + phase;
